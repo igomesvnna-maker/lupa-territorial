@@ -5,7 +5,7 @@ Sistema nº 6 da *Atividade de Programação Web – Sistemas de Saúde com APIs
 
 | | |
 |---|---|
-| **Link público** | _preencher após a publicação (ver [docs/PUBLICAR.md](docs/PUBLICAR.md))_ |
+| **Link público** | _[preencher após a publicação](https://lupa-territorial.onrender.com/) (ver [docs/PUBLICAR.md](docs/PUBLICAR.md))_ |
 | **Código** | _preencher com a URL do repositório no GitHub_ |
 | **Integrantes** | _preencher_ |
 
