@@ -1,0 +1,2035 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lupa Territorial — Retrato social e índice de vulnerabilidade territorial</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <style>
+    :root {
+      /* Brand Kit from Activity PDF */
+      --bg: #F8F8F6;
+      --surface: #FFFFFF;
+      --surface-alt: #F3F3F3;
+      --border: #E8E5DC;
+      --border-strong: #D4CFC2;
+      --ink: #1F1E1D;
+      --ink-secondary: #393A34;
+      --ink-tertiary: #52514E;
+      --muted: #6B6B6B;
+      --brand: #256ABF;
+      --brand-hover: #1C5499;
+      --brand-soft: #EAF2FC;
+      --brand-ink: #FFFFFF;
+
+      /* Semantic vulnerability scale (colorblind-conscious blue/amber/terracotta) */
+      --vuln-1: #D8E8F8; /* Muito baixa */
+      --vuln-2: #8FBCE6; /* Baixa */
+      --vuln-3: #F2CC7E; /* Média */
+      --vuln-4: #E08A50; /* Alta */
+      --vuln-5: #B83B2A; /* Muito alta */
+      --no-data: #D1D1CE;
+
+      --ok-bg: #EBF5EE;
+      --ok-ink: #1E6B3A;
+      --warn-bg: #FDF4E3;
+      --warn-ink: #8A5200;
+      --err-bg: #FCECEB;
+      --err-ink: #9E261B;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 1px 3px rgba(31, 30, 29, 0.06), 0 1px 2px rgba(31, 30, 29, 0.04);
+      --shadow-md: 0 6px 20px rgba(31, 30, 29, 0.10);
+
+      --space-1: 4px;
+      --space-2: 8px;
+      --space-3: 12px;
+      --space-4: 16px;
+      --space-6: 24px;
+      --space-8: 32px;
+      --space-12: 48px;
+
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--brand); text-decoration: underline; text-underline-offset: 2px; }
+    a:hover { color: var(--brand-hover); }
+
+    :focus-visible {
+      outline: 2.5px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+    }
+
+    .skip-link {
+      position: absolute; left: -9999px; top: 8px; z-index: 1000;
+      background: var(--ink); color: #fff; padding: 8px 14px; border-radius: var(--radius-sm);
+      text-decoration: none; font-weight: 600;
+    }
+    .skip-link:focus { left: 12px; }
+
+    /* Top Disclaimer Bar */
+    .disclaimer-bar {
+      background: var(--ink);
+      color: #F3F3F3;
+      font-size: 12.5px;
+      padding: 7px var(--space-4);
+      text-align: center;
+      border-bottom: 1px solid var(--ink-secondary);
+    }
+    .disclaimer-bar strong { color: #FFFFFF; font-weight: 600; }
+
+    /* Header & Nav */
+    .app-header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 400;
+    }
+    .header-inner {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+      color: inherit;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: var(--brand);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--font-serif);
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.15;
+      color: var(--ink);
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+    }
+    .uf-selector-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--ink-secondary);
+    }
+    .uf-select {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* Unified single-page section spacing */
+    .section-block {
+      margin-top: var(--space-12);
+      padding-top: var(--space-8);
+      border-top: 2px solid var(--border);
+      scroll-margin-top: 84px;
+    }
+    .section-block:first-of-type {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: none;
+    }
+    .section-kicker {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--brand);
+      margin-bottom: var(--space-1);
+    }
+    .section-title {
+      font-family: var(--font-serif);
+      font-size: clamp(22px, 3vw, 28px);
+      line-height: 1.2;
+      color: var(--ink);
+      margin: 0 0 var(--space-4) 0;
+    }
+
+    /* Banners */
+    .banner {
+      padding: 11px var(--space-4);
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      margin-bottom: var(--space-4);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+      flex-wrap: wrap;
+    }
+    .banner-warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #EBD09B; }
+    .banner-err { background: var(--err-bg); color: var(--err-ink); border: 1px solid #F0BDB8; }
+    .banner-info { background: var(--brand-soft); color: #16447D; border: 1px solid #BDD7F5; }
+    .banner-ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid #B6DFC3; }
+
+    /* Container & Layout */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: var(--space-6) var(--space-4) var(--space-8);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      font-size: 12.5px;
+      color: var(--muted);
+      padding: 8px 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: var(--space-6);
+    }
+    .meta-strip strong { color: var(--ink-secondary); }
+    .source-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .source-pill.live { background: var(--ok-bg); color: var(--ok-ink); }
+    .source-pill.fallback { background: var(--warn-bg); color: var(--warn-ink); }
+
+    /* Typography */
+    h1, h2, h3 {
+      font-family: var(--font-serif);
+      color: var(--ink);
+      margin-top: 0;
+    }
+    h1 { font-size: clamp(26px, 4vw, 36px); line-height: 1.2; margin-bottom: var(--space-3); }
+    h2 { font-size: clamp(20px, 2.5vw, 24px); line-height: 1.25; margin-bottom: var(--space-3); }
+    h3 { font-size: 17px; line-height: 1.3; margin-bottom: var(--space-2); }
+    p { margin-top: 0; color: var(--ink-secondary); }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--space-6);
+      margin-bottom: var(--space-6);
+    }
+    .card-compact { padding: var(--space-4); }
+
+    /* Buttons */
+    .btn {
+      font: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .btn-primary { background: var(--brand); color: var(--brand-ink); }
+    .btn-primary:hover { background: var(--brand-hover); }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border-strong); }
+    .btn-secondary:hover { background: var(--surface-alt); }
+    .btn-sm { font-size: 12.5px; padding: 5px 10px; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--brand);
+      border: 1px solid transparent;
+      padding: 4px 8px;
+      font-size: 12.5px;
+    }
+    .btn-ghost:hover { background: var(--brand-soft); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Provenance "De onde vem?" button */
+    .prov-btn {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--brand);
+      background: var(--brand-soft);
+      border: 1px solid #C8DFF8;
+      border-radius: 4px;
+      padding: 1px 6px;
+      margin-left: 5px;
+      cursor: pointer;
+      vertical-align: middle;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+    .prov-btn:hover { background: #D4E6FA; }
+
+    /* Hero / Start View */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+      align-items: start;
+    }
+    @media (min-width: 860px) {
+      .hero-grid { grid-template-columns: 1.35fr 1fr; }
+    }
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: var(--space-4);
+      margin-top: var(--space-6);
+    }
+    .pillar-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: var(--space-4);
+    }
+    .pillar-item h3 { font-size: 15.5px; margin-bottom: 4px; }
+    .pillar-item p { font-size: 13.5px; margin: 0; color: var(--muted); }
+
+    /* Selection View */
+    .selected-chips {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: var(--space-3);
+      margin-bottom: var(--space-6);
+    }
+    .muni-chip {
+      background: var(--surface);
+      border: 1.5px solid var(--brand);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+    }
+    .muni-chip.empty-slot {
+      border-style: dashed;
+      border-color: var(--border-strong);
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 13.5px;
+      justify-content: center;
+    }
+    .muni-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .search-box {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      margin-bottom: var(--space-3);
+    }
+    .input {
+      font: inherit;
+      font-size: 14.5px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--ink);
+      width: 100%;
+    }
+    .muni-list {
+      max-height: 360px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    .muni-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-3);
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .muni-row:last-child { border-bottom: none; }
+    .muni-row:hover { background: var(--surface-alt); }
+
+    /* Comparison Cards & Tables */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: var(--space-4);
+      margin-bottom: var(--space-6);
+    }
+    .muni-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--brand);
+      border-radius: var(--radius);
+      padding: var(--space-4);
+      box-shadow: var(--shadow);
+    }
+    .muni-card-score {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+    }
+    .badge-v1 { background: var(--vuln-1); color: #123D6B; border-color: #B4D3F0; }
+    .badge-v2 { background: #DCEBFA; color: #18497E; border-color: #A7CBEF; }
+    .badge-v3 { background: #FDF3DC; color: #7C4B00; border-color: #ECD29B; }
+    .badge-v4 { background: #FBE6D7; color: #8A3A0E; border-color: #EAB896; }
+    .badge-v5 { background: #F8DDD9; color: #851D13; border-color: #E5A9A1; }
+    .badge-nd { background: var(--surface-alt); color: var(--muted); border-color: var(--border-strong); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    thead th {
+      background: var(--surface-alt);
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    tbody tr:hover { background: #FAFAF8; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Charts */
+    .chart-box {
+      position: relative;
+      height: 360px;
+      width: 100%;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    /* Weights & Formula */
+    .weights-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-6);
+    }
+    @media (min-width: 860px) {
+      .weights-grid { grid-template-columns: 1fr 1fr; }
+    }
+    .weight-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 78px;
+      align-items: center;
+      gap: var(--space-3);
+      margin-bottom: var(--space-3);
+    }
+    .weight-row label { font-size: 13.5px; font-weight: 600; color: var(--ink-secondary); }
+    .weight-row input[type="range"] { width: 100%; accent-color: var(--brand); cursor: pointer; }
+    .weight-num {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      padding: 6px 8px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      text-align: right;
+      width: 100%;
+    }
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--brand);
+      border-radius: var(--radius-sm);
+      padding: var(--space-3) var(--space-4);
+      overflow-x: auto;
+      color: var(--ink);
+    }
+
+    /* Map */
+    .map-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: var(--space-4);
+    }
+    @media (min-width: 900px) {
+      .map-layout { grid-template-columns: 1.7fr 1fr; }
+    }
+    #leaflet-map {
+      width: 100%;
+      height: 480px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: #EEF1F4;
+      z-index: 1;
+    }
+    .legend-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      margin-top: var(--space-3);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch {
+      width: 16px;
+      height: 16px;
+      border-radius: 3px;
+      border: 1px solid rgba(31,30,29,0.25);
+      display: inline-block;
+    }
+    .legend-swatch.hatched {
+      background: repeating-linear-gradient(
+        45deg, #D1D1CE, #D1D1CE 3px, #EFEFED 3px, #EFEFED 6px
+      );
+    }
+
+    /* Loading Spinner */
+    .loading-panel {
+      text-align: center;
+      padding: var(--space-8) var(--space-4);
+      color: var(--muted);
+    }
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 3px solid var(--border);
+      border-top-color: var(--brand);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto var(--space-3);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 30, 29, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-4);
+      z-index: 900;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-dialog {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: var(--space-6);
+    }
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-3);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: var(--space-3);
+      margin-bottom: var(--space-4);
+    }
+    .modal-dl {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 8px 12px;
+      font-size: 13.5px;
+      margin: 0;
+    }
+    @media (max-width: 520px) {
+      .modal-dl { grid-template-columns: 1fr; gap: 4px; }
+    }
+    .modal-dl dt { font-weight: 600; color: var(--muted); }
+    .modal-dl dd { margin: 0; color: var(--ink); word-break: break-word; }
+    .code-url {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      overflow-x: auto;
+      color: var(--ink);
+    }
+
+    /* Footer */
+    .app-footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: var(--space-4);
+      font-size: 12.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+    .app-footer strong { color: var(--ink); }
+
+    /* Utility */
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+    .mt-2 { margin-top: var(--space-2); }
+    .mt-4 { margin-top: var(--space-4); }
+    .mb-0 { margin-bottom: 0; }
+    .text-muted { color: var(--muted); font-size: 13.5px; }
+    .delta-up { color: var(--err-ink); font-weight: 600; }
+    .delta-down { color: var(--ok-ink); font-weight: 600; }
+    .delta-same { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Pular para o conteúdo principal</a>
+
+  <div class="disclaimer-bar" role="note">
+    <strong>Aviso obrigatório:</strong> Ferramenta de comparação territorial. Não substitui atendimento de saúde nem é diagnóstico. Informativo — Emergência: <strong>SAMU 192</strong>.
+  </div>
+
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand-lockup" id="btn-logo-home" aria-label="Lupa Territorial — ir para o início">
+        <span class="brand-mark" aria-hidden="true">L</span>
+        <span>
+          <span class="brand-title" style="display:block;">Lupa Territorial</span>
+          <span class="brand-sub" style="display:block;">Retrato social e índice de vulnerabilidade territorial</span>
+        </span>
+      </button>
+
+      <div class="header-controls">
+        <div class="uf-selector-wrap">
+          <label for="uf-select">Estado (UF):</label>
+          <select id="uf-select" class="uf-select" aria-label="Selecionar estado de referência para normalização">
+            <option value="33" selected>Rio de Janeiro (RJ)</option>
+          </select>
+        </div>
+        <button type="button" id="btn-toggle-fallback" class="btn btn-secondary btn-sm" title="Alternar entre API oficial do IBGE e Plano B local">
+          Simular Plano B
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container" tabindex="-1">
+    <!-- Dynamic status banners -->
+    <div id="fallback-banner" class="banner banner-warn" role="status" style="display:none;">
+      <div><strong id="fallback-title">Plano B ativo:</strong> <span id="fallback-message"></span></div>
+      <button type="button" id="btn-retry-live" class="btn btn-secondary btn-sm">Tentar API ao vivo</button>
+    </div>
+
+    <div id="loading-banner" class="banner banner-info" role="status" style="display:none;">
+      <div><strong>Buscando dados do IBGE...</strong> <span id="loading-detail">Consultando Localidades, Agregados/SIDRA (Censo 2022) e Malhas oficiais.</span></div>
+    </div>
+
+    <!-- Global Provenance Strip visible on EVERY screen -->
+    <div class="meta-strip" aria-label="Informações de fonte e atualização">
+      <div>
+        <strong>Fonte:</strong> <span id="meta-source-text">IBGE (Localidades, Agregados/SIDRA Censo 2022, Malhas); Ipeadata apenas consultado</span> ·
+        <strong>Ano de referência:</strong> <span id="meta-ref-year">2022</span> ·
+        <strong>Coleta:</strong> <span id="meta-collected-at">—</span>
+      </div>
+      <span id="meta-mode-pill" class="source-pill live">Carregando...</span>
+    </div>
+
+    <!-- SEÇÃO 1: INÍCIO -->
+    <section id="view-inicio" class="section-block" aria-labelledby="h-inicio">
+      <span class="section-kicker">01 · Início</span>
+      <div class="card">
+        <div class="hero-grid">
+          <div>
+            <h1 id="h-inicio">Lupa Territorial</h1>
+            <p style="font-size:17px; color:var(--ink); font-weight:500;">
+              Retrato social e índice composto transparente de vulnerabilidade territorial municipal.
+            </p>
+            <p>
+              Esta aplicação apoia gestores públicos, conselhos de saúde, pesquisadores e estudantes na comparação de determinantes sociais da saúde entre até <strong>3 municípios</strong> do mesmo estado, combinando dados abertos do <strong>IBGE (Censo Demográfico 2022)</strong> com normalização min-max estadual e pesos totalmente editáveis.
+            </p>
+            <p class="text-muted">
+              Nenhum dado pessoal é coletado, armazenado ou exibido (conformidade LGPD). Todos os números possuem botão <strong>"De onde vem?"</strong> com rastreabilidade completa da tabela, variável, classificação e endpoint oficial.
+            </p>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:20px;">
+              <button type="button" class="btn btn-primary" id="btn-start-analysis">Começar análise</button>
+              <button type="button" class="btn btn-secondary" data-goto="metodologia">Ler metodologia e fontes</button>
+            </div>
+          </div>
+
+          <div class="card card-compact mb-0" style="background:var(--surface-alt);">
+            <h3>Resumo do estado ativo</h3>
+            <p class="text-muted" id="home-state-summary">Carregando municípios do Rio de Janeiro (UF 33)...</p>
+            <ul style="padding-left:18px; margin:12px 0; font-size:13.5px; color:var(--ink-secondary);">
+              <li><strong>Município padrão:</strong> Rio de Janeiro (IBGE 3304557)</li>
+              <li><strong>Indicadores do índice:</strong> Renda per capita, Água (rede geral), Esgoto adequado e Alfabetização (15+)</li>
+              <li><strong>Indicadores de contexto:</strong> População residente e Domicílios ocupados (não entram no índice)</li>
+              <li><strong>Índice:</strong> <em>Índice Lupa Territorial</em> (0 a 1; maior valor = maior vulnerabilidade relativa na UF)</li>
+            </ul>
+            <p style="font-size:12.5px; color:var(--muted); margin:0;">
+              Nota: O Índice Lupa Territorial é um indicador comparativo próprio e <strong>não substitui nem equivale ao IVS oficial do Ipea</strong>.
+            </p>
+          </div>
+        </div>
+
+        <div class="pillar-grid">
+          <div class="pillar-item">
+            <h3>1. Seleção territorial</h3>
+            <p>Compare até 3 municípios do estado com busca por nome ou código IBGE de 7 dígitos.</p>
+          </div>
+          <div class="pillar-item">
+            <h3>2. Pesos transparentes</h3>
+            <p>Altere os pesos em tempo real (soma obrigatória de 100%) e visualize a fórmula atualizada.</p>
+          </div>
+          <div class="pillar-item">
+            <h3>3. Mapa e Radar</h3>
+            <p>Visualize o mapa coroplético com malha oficial do IBGE, gráfico radar e tabelas acessíveis.</p>
+          </div>
+          <div class="pillar-item">
+            <h3>4. Análise de sensibilidade</h3>
+            <p>Teste cenários alternativos de pesos (A vs. B) para observar mudanças de posição no ranking.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 2: SELEÇÃO -->
+    <section id="view-selecao" class="section-block" aria-labelledby="h-selecao">
+      <span class="section-kicker">02 · Seleção</span>
+      <div class="card">
+        <div class="flex-between">
+          <div>
+            <h2 id="h-selecao">Seleção de Municípios</h2>
+            <p class="text-muted mb-0">Escolha até <strong>3 municípios</strong> de <strong id="sel-uf-name">Rio de Janeiro</strong> para comparar. O 4º município é bloqueado automaticamente.</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-goto="comparacao">Ver comparação →</button>
+        </div>
+
+        <div id="sel-limit-alert" class="banner banner-info mt-4" role="status" style="display:none;">
+          Limite máximo atingido: você já selecionou 3 municípios. Remova um deles para adicionar outro.
+        </div>
+
+        <h3 class="mt-4">Municípios selecionados (<span id="sel-count-label">1</span> de 3)</h3>
+        <div id="selected-chips" class="selected-chips" aria-live="polite"></div>
+
+        <label for="muni-search" style="display:block; font-weight:600; margin-bottom:6px;">
+          Buscar município na UF (nome ou código IBGE de 7 dígitos):
+        </label>
+        <div class="search-box">
+          <input id="muni-search" type="search" class="input" placeholder="Ex.: Niterói, Duque de Caxias, 3304557..." autocomplete="off">
+        </div>
+        <div id="muni-list" class="muni-list" role="region" aria-label="Lista de municípios disponíveis"></div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 3: COMPARAÇÃO -->
+    <section id="view-comparacao" class="section-block" aria-labelledby="h-comparacao">
+      <span class="section-kicker">03 · Comparação</span>
+      <div class="flex-between" style="margin-bottom:var(--space-4);">
+        <div>
+          <h2 id="h-comparacao" style="margin-bottom:4px;">Comparação de Municípios</h2>
+          <p class="text-muted mb-0">Retrato social comparativo com unidade explícita e botão "De onde vem?" em cada valor.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-secondary btn-sm" data-goto="selecao">Alterar municípios</button>
+          <button type="button" class="btn btn-primary btn-sm" data-goto="indice">Ajustar pesos do índice</button>
+        </div>
+      </div>
+
+      <div id="comp-cards" class="kpi-grid"></div>
+
+      <div class="card">
+        <h3>Tabela comparativa completa</h3>
+        <p class="text-muted">População e Domicílios são indicadores de contexto e não entram no cálculo do Índice Lupa Territorial.</p>
+        <div class="table-wrap">
+          <table id="comp-table">
+            <thead>
+              <tr>
+                <th scope="col">Município (UF / IBGE)</th>
+                <th scope="col" class="num">População (hab.)</th>
+                <th scope="col" class="num">Domicílios (unid.)</th>
+                <th scope="col" class="num">Água rede (%)</th>
+                <th scope="col" class="num">Esgoto adequado (%)</th>
+                <th scope="col" class="num">Alfabetização 15+ (%)</th>
+                <th scope="col" class="num">Renda per capita (R$)</th>
+                <th scope="col" class="num">Índice Lupa (0–1)</th>
+                <th scope="col" class="num">Posição na UF</th>
+                <th scope="col" class="num">Ano</th>
+              </tr>
+            </thead>
+            <tbody id="comp-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-between">
+          <div>
+            <h3>Gráfico Radar — Indicadores normalizados (0 a 1)</h3>
+            <p class="text-muted mb-0">Escala normalizada min-max no estado: <strong>1,00 = melhor desempenho relativo na UF</strong>; <strong>0,00 = menor desempenho relativo na UF</strong>.</p>
+          </div>
+        </div>
+        <div class="chart-box mt-4" id="radar-container">
+          <canvas id="radar-canvas" role="img" aria-label="Gráfico radar comparando indicadores normalizados dos municípios selecionados"></canvas>
+        </div>
+        <div id="radar-fallback-msg" class="text-muted mt-2" style="display:none;"></div>
+
+        <h4 style="margin:20px 0 8px; font-size:14.5px; color:var(--ink);">Tabela alternativa acessível ao gráfico radar (valores normalizados 0–1)</h4>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Município</th>
+                <th scope="col" class="num">Renda (norm.)</th>
+                <th scope="col" class="num">Água (norm.)</th>
+                <th scope="col" class="num">Esgoto (norm.)</th>
+                <th scope="col" class="num">Alfabetização (norm.)</th>
+              </tr>
+            </thead>
+            <tbody id="radar-alt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 4: ÍNDICE E SENSIBILIDADE -->
+    <section id="view-indice" class="section-block" aria-labelledby="h-indice">
+      <span class="section-kicker">04 · Índice e Sensibilidade</span>
+      <div class="card">
+        <div class="flex-between">
+          <div>
+            <h2 id="h-indice" style="margin-bottom:4px;">Índice Lupa Territorial e Pesos Editáveis</h2>
+            <p class="text-muted mb-0">Normalização min-max entre todos os municípios do estado. Maior índice (0 a 1) indica <strong>maior vulnerabilidade territorial relativa</strong>.</p>
+          </div>
+          <button type="button" id="btn-reset-weights" class="btn btn-secondary btn-sm">Restaurar pesos padrão</button>
+        </div>
+
+        <div class="weights-grid mt-4">
+          <div>
+            <h3>Configuração de Pesos (Configuração A)</h3>
+            <p class="text-muted">Os pesos devem somar exatamente <strong>100%</strong>. O recálculo ocorre em tempo real.</p>
+
+            <div class="weight-row">
+              <label for="w-renda-range">Renda per capita</label>
+              <input type="range" id="w-renda-range" min="0" max="100" step="1" value="30">
+              <input type="number" id="w-renda-num" class="weight-num" min="0" max="100" value="30" aria-label="Peso da renda em porcentagem">
+            </div>
+            <div class="weight-row">
+              <label for="w-agua-range">Água (rede geral)</label>
+              <input type="range" id="w-agua-range" min="0" max="100" step="1" value="25">
+              <input type="number" id="w-agua-num" class="weight-num" min="0" max="100" value="25" aria-label="Peso da água em porcentagem">
+            </div>
+            <div class="weight-row">
+              <label for="w-esgoto-range">Esgoto adequado</label>
+              <input type="range" id="w-esgoto-range" min="0" max="100" step="1" value="25">
+              <input type="number" id="w-esgoto-num" class="weight-num" min="0" max="100" value="25" aria-label="Peso do esgoto em porcentagem">
+            </div>
+            <div class="weight-row">
+              <label for="w-alfab-range">Alfabetização (15+)</label>
+              <input type="range" id="w-alfab-range" min="0" max="100" step="1" value="20">
+              <input type="number" id="w-alfab-num" class="weight-num" min="0" max="100" value="20" aria-label="Peso da alfabetização em porcentagem">
+            </div>
+
+            <div id="weight-sum-status" class="banner banner-ok mt-2" role="status">
+              Soma atual dos pesos: <strong id="weight-sum-val">100%</strong> (válida)
+            </div>
+
+            <h3 class="mt-4">Fórmula visível com os pesos atuais</h3>
+            <div id="formula-display" class="formula-box" aria-live="polite"></div>
+            <p class="text-muted mt-2" style="font-size:12.5px;">
+              Onde <code>norm_i = (valor − mín_UF) / (máx_UF − mín_UF)</code> e <code>vuln_i = 1 − norm_i</code>. Caso um indicador esteja indisponível para o município, o cálculo redistribui proporcionalmente os pesos dos indicadores válidos e sinaliza na tela (nunca assume zero).
+            </p>
+          </div>
+
+          <div>
+            <h3>Decomposição da Vulnerabilidade por Município</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Município</th>
+                    <th scope="col" class="num">Vuln. Renda</th>
+                    <th scope="col" class="num">Vuln. Água</th>
+                    <th scope="col" class="num">Vuln. Esgoto</th>
+                    <th scope="col" class="num">Vuln. Alfab.</th>
+                    <th scope="col" class="num">Índice A</th>
+                    <th scope="col" class="num">Posição UF</th>
+                  </tr>
+                </thead>
+                <tbody id="index-decomp-tbody"></tbody>
+              </table>
+            </div>
+            <div class="banner banner-info mt-4" style="font-size:13px;">
+              <div>
+                <strong>Nota sobre o Ipeadata (IVS):</strong> <span id="ipeadata-status-text">Verificando disponibilidade na API OData do Ipeadata...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESAFIO EXTRA: ANÁLISE DE SENSIBILIDADE -->
+      <div class="card">
+        <h2>Análise de Sensibilidade (Configuração A vs. Configuração B)</h2>
+        <div class="banner banner-warn">
+          <strong>Atenção metodológica:</strong> Alterações nos pesos podem modificar a posição relativa dos municípios. Isso demonstra que o índice depende de escolhas metodológicas.
+        </div>
+
+        <div class="weights-grid">
+          <div>
+            <h3>Pesos da Configuração B (editáveis)</h3>
+            <div class="weight-row">
+              <label for="wb-renda-num">Renda per capita (%)</label>
+              <input type="range" id="wb-renda-range" min="0" max="100" step="1" value="40">
+              <input type="number" id="wb-renda-num" class="weight-num" min="0" max="100" value="40" aria-label="Peso B da renda">
+            </div>
+            <div class="weight-row">
+              <label for="wb-agua-num">Água rede (%)</label>
+              <input type="range" id="wb-agua-range" min="0" max="100" step="1" value="15">
+              <input type="number" id="wb-agua-num" class="weight-num" min="0" max="100" value="15" aria-label="Peso B da água">
+            </div>
+            <div class="weight-row">
+              <label for="wb-esgoto-num">Esgoto adequado (%)</label>
+              <input type="range" id="wb-esgoto-range" min="0" max="100" step="1" value="15">
+              <input type="number" id="wb-esgoto-num" class="weight-num" min="0" max="100" value="15" aria-label="Peso B do esgoto">
+            </div>
+            <div class="weight-row">
+              <label for="wb-alfab-num">Alfabetização 15+ (%)</label>
+              <input type="range" id="wb-alfab-range" min="0" max="100" step="1" value="30">
+              <input type="number" id="wb-alfab-num" class="weight-num" min="0" max="100" value="30" aria-label="Peso B da alfabetização">
+            </div>
+            <div id="weight-b-status" class="banner banner-ok mt-2" role="status">
+              Soma Configuração B: <strong id="weight-b-sum-val">100%</strong> (válida)
+            </div>
+          </div>
+
+          <div>
+            <h3>Comparação de Rankings (Posição na UF — 1º = maior vulnerabilidade)</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Município</th>
+                    <th scope="col" class="num">Índice A</th>
+                    <th scope="col" class="num">Posição A</th>
+                    <th scope="col" class="num">Índice B</th>
+                    <th scope="col" class="num">Posição B</th>
+                    <th scope="col" class="num">Mudança</th>
+                  </tr>
+                </thead>
+                <tbody id="sensitivity-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 5: MAPA -->
+    <section id="view-mapa" class="section-block" aria-labelledby="h-mapa">
+      <span class="section-kicker">05 · Mapa</span>
+      <div class="card">
+        <h2 id="h-mapa">Mapa Coroplético Estadual — Índice Lupa Territorial</h2>
+        <p class="text-muted">Malha territorial oficial do IBGE (API de Malhas v3) combinada com o Índice Lupa Territorial calculado com os pesos atuais. Clique em qualquer município para inspecionar os dados.</p>
+
+        <div class="map-layout">
+          <div>
+            <div id="leaflet-map" role="region" aria-label="Mapa coroplético dos municípios do estado"></div>
+            <div class="legend-list" aria-label="Legenda das faixas de vulnerabilidade">
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--vuln-1);"></span> 0,00–0,20 (Muito baixa)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--vuln-2);"></span> 0,21–0,35 (Baixa)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--vuln-3);"></span> 0,36–0,50 (Média)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--vuln-4);"></span> 0,51–0,65 (Alta)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background:var(--vuln-5);"></span> &gt; 0,65 (Muito alta)</span>
+              <span class="legend-item"><span class="legend-swatch hatched"></span> Sem dados</span>
+            </div>
+          </div>
+
+          <div class="card card-compact mb-0" style="background:var(--surface-alt);" id="map-info-panel" aria-live="polite">
+            <h3>Detalhes do município</h3>
+            <p class="text-muted">Selecione um município no mapa para ver os indicadores, a posição no estado e a procedência dos dados.</p>
+          </div>
+        </div>
+
+        <h3 class="mt-4">Tabela alternativa acessível do mapa (todos os municípios da UF)</h3>
+        <div class="search-box">
+          <label for="map-table-filter" class="sr-only">Filtrar municípios na tabela do mapa</label>
+          <input id="map-table-filter" type="search" class="input" style="max-width:340px;" placeholder="Filtrar tabela por município...">
+        </div>
+        <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="num">Posição UF</th>
+                <th scope="col">Município</th>
+                <th scope="col">Faixa</th>
+                <th scope="col" class="num">Índice (0–1)</th>
+                <th scope="col" class="num">Água (%)</th>
+                <th scope="col" class="num">Esgoto (%)</th>
+                <th scope="col" class="num">Alfab. (%)</th>
+                <th scope="col" class="num">Renda (R$)</th>
+              </tr>
+            </thead>
+            <tbody id="map-alt-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEÇÃO 6: METODOLOGIA E FONTES -->
+    <section id="view-metodologia" class="section-block" aria-labelledby="h-metodologia">
+      <span class="section-kicker">06 · Metodologia e Fontes</span>
+      <div class="card">
+        <h2 id="h-metodologia">Metodologia, Fontes de Dados e Limitações</h2>
+        <p>
+          O <strong>Lupa Territorial</strong> foi desenvolvido para fins educacionais e de apoio à análise territorial de determinantes sociais da saúde, seguindo estritamente princípios de transparência metodológica, acessibilidade e privacidade (LGPD — somente dados públicos e agregados).
+        </p>
+
+        <h3>1. Fontes oficiais utilizadas (Nível A — API REST aberta, sem cadastro)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Fonte</th>
+                <th scope="col">Nível</th>
+                <th scope="col">Tabela / Endpoint</th>
+                <th scope="col">Indicadores / Uso</th>
+                <th scope="col">Referência</th>
+              </tr>
+            </thead>
+            <tbody id="method-sources-tbody"></tbody>
+          </table>
+        </div>
+
+        <h3 class="mt-4">2. Fórmulas de cálculo e normalização</h3>
+        <ul style="color:var(--ink-secondary); padding-left:20px;">
+          <li><strong>Água (%):</strong> (Domicílios particulares permanentes ocupados com ligação à rede geral como forma principal ÷ Total de domicílios particulares permanentes ocupados) × 100.</li>
+          <li><strong>Esgoto (%):</strong> (Domicílios com esgotamento por rede geral, rede pluvial ou fossa ligada à rede ÷ Total de domicílios particulares permanentes ocupados) × 100.</li>
+          <li><strong>Alfabetização 15+ (%):</strong> (Pessoas de 15 anos ou mais alfabetizadas ÷ Total de pessoas de 15 anos ou mais) × 100.</li>
+          <li><strong>Renda per capita (R$):</strong> Rendimento nominal médio mensal domiciliar per capita (Censo 2022, Tabela SIDRA 10295).</li>
+          <li><strong>Normalização Min-Max estadual:</strong> <code>norm = (valor − mín_UF) / (máx_UF − mín_UF)</code>. Se <code>máx_UF = mín_UF</code>, retorna <code>0,5</code> (evita divisão por zero).</li>
+          <li><strong>Inversão para vulnerabilidade:</strong> Como todos os 4 indicadores são "maior = melhor condição", calcula-se <code>vulnerabilidade_i = 1 − norm_i</code>.</li>
+          <li><strong>Índice Lupa Territorial:</strong> <code>Índice = Σ (vulnerabilidade_i × peso_i)</code>, com soma dos pesos igual a 100%. Valores ausentes não entram como zero; os pesos dos indicadores presentes são redistribuídos proporcionalmente com aviso visível.</li>
+        </ul>
+
+        <h3 class="mt-4">3. Limitações conhecidas e ética</h3>
+        <ul style="color:var(--ink-secondary); padding-left:20px;">
+          <li><strong>Não é diagnóstico individual:</strong> Reflete médias e proporções municipais; não avalia indivíduos nem substitui atendimento médico.</li>
+          <li><strong>Não prova causalidade:</strong> A associação entre determinantes sociais e desfechos de saúde é exploratória e contextual.</li>
+          <li><strong>Sensibilidade metodológica:</strong> O ranking depende diretamente dos indicadores escolhidos e dos pesos atribuídos.</li>
+          <li><strong>Diferença para o IVS oficial do Ipea:</strong> O Índice Lupa Territorial é um índice didático e comparativo próprio, construído com 4 dimensões do Censo 2022, e não deve ser confundido com o Índice de Vulnerabilidade Social (IVS) oficial do Ipea.</li>
+          <li><strong>Ipeadata:</strong> a API do Ipeadata é apenas consultada para informar se há séries de vulnerabilidade; nenhuma série é usada no índice. A renda vem do IBGE (Censo 2022).</li>
+          <li><strong>Plano B:</strong> quando a API falha, o servidor usa a última coleta real guardada no banco ou a amostra real salva em <code>data/fallback</code>; se nada existir, a tela mostra "sem dados" e nunca valores inventados.</li>
+          <li><strong>Privacidade (LGPD):</strong> Nenhum dado pessoal, cookie de rastreio ou identificação individual é coletado ou armazenado.</li>
+        </ul>
+
+        <h3 class="mt-4">4. Links oficiais da documentação</h3>
+        <ul style="color:var(--ink-secondary); padding-left:20px;">
+          <li><a href="https://servicodados.ibge.gov.br/api/docs" rel="noopener" target="_blank">IBGE — Portal da API de Serviço de Dados</a></li>
+          <li><a href="https://servicodados.ibge.gov.br/api/docs/agregados?versao=3" rel="noopener" target="_blank">IBGE — Documentação API de Agregados/SIDRA v3</a></li>
+          <li><a href="https://servicodados.ibge.gov.br/api/docs/localidades" rel="noopener" target="_blank">IBGE — Documentação API de Localidades</a></li>
+          <li><a href="https://servicodados.ibge.gov.br/api/docs/malhas?versao=3" rel="noopener" target="_blank">IBGE — Documentação API de Malhas v3</a></li>
+          <li><a href="https://sidra.ibge.gov.br/tabela/4714" rel="noopener" target="_blank">IBGE SIDRA — Tabela 4714 (População Residente 2022)</a></li>
+          <li><a href="http://www.ipeadata.gov.br/api/" rel="noopener" target="_blank">Ipea — Documentação da API OData do Ipeadata</a></li>
+          <li><a href="http://www.ipeadata.gov.br/" rel="noopener" target="_blank">Portal Ipeadata</a></li>
+        </ul>
+      </div>
+
+      <!-- UNIT TESTS VERIFICATION -->
+      <div class="card">
+        <div class="flex-between">
+          <div>
+            <h3>Verificação dos Testes Unitários do Módulo de Cálculo (8 casos)</h3>
+            <p class="text-muted mb-0">Executa no navegador os mesmos casos de <code>test/calc.test.js</code> (rodado em Node com <code>npm test</code>) sobre as funções puras de cálculo.</p>
+          </div>
+          <button type="button" id="btn-run-tests" class="btn btn-secondary btn-sm">Reexecutar testes</button>
+        </div>
+        <div class="table-wrap mt-4">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">#</th>
+                <th scope="col">Caso de teste</th>
+                <th scope="col">Resultado esperado vs. obtido</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tests-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <strong>Lupa Territorial</strong> — Ferramenta de comparação territorial. Não substitui atendimento de saúde nem é diagnóstico. Informativo. Emergência: <strong>SAMU 192</strong>.
+  </footer>
+
+  <!-- MODAL "DE ONDE VEM?" -->
+  <div id="prov-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="prov-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h3 id="prov-modal-title" style="margin:0;">De onde vem este número?</h3>
+          <p id="prov-modal-sub" class="text-muted mb-0" style="font-size:13px;"></p>
+        </div>
+        <button type="button" id="prov-modal-close" class="btn btn-secondary btn-sm" aria-label="Fechar janela">Fechar (Esc)</button>
+      </div>
+      <dl class="modal-dl" id="prov-modal-body"></dl>
+    </div>
+  </div>
+
+  <script src="calc.js"></script>
+  <script>
+    /* =========================================================================
+       2. UF inicial (fato cadastral: 33 = Rio de Janeiro). Nenhum valor de indicador
+          e escrito no codigo: todos vem do servidor (API do IBGE, banco ou Plano B real).
+       ========================================================================= */
+    const FALLBACK_STATES = [
+      { id: 33, sigla: 'RJ', nome: 'Rio de Janeiro' }
+    ];
+
+    /* =========================================================================
+       3. APPLICATION STATE
+       ========================================================================= */
+    const DEFAULT_WEIGHTS_A = { renda: 30, agua: 25, esgoto: 25, alfab: 20 };
+    const DEFAULT_WEIGHTS_B = { renda: 40, agua: 15, esgoto: 15, alfab: 30 };
+
+    const state = {
+      activeView: 'inicio',
+      ufId: 33,
+      ufSigla: 'RJ',
+      ufNome: 'Rio de Janeiro',
+      statesList: FALLBACK_STATES,
+      municipalities: [],
+      selectedCodes: ['3304557'], // Rio de Janeiro default
+      weightsA: { ...DEFAULT_WEIGHTS_A },
+      weightsB: { ...DEFAULT_WEIGHTS_B },
+      forceFallback: false,
+      collectedAt: null,
+      geoJson: null,
+      apiMeta: {},
+      source: 'loading',
+      message: '',
+      ipeadata: null,
+      radarChart: null,
+      leafletMap: null,
+      geoLayer: null,
+      lastFocusedEl: null
+    };
+
+    /* =========================================================================
+       4. CAMADA DE DADOS: o navegador conversa apenas com o servidor (/api/*).
+          O servidor consulta IBGE/Ipeadata, grava no banco e, se a API cair,
+          usa o ultimo dado real do banco ou o Plano B (JSON real salvo).
+       ========================================================================= */
+    const SOURCE_LABEL = {
+      loading: 'Carregando...',
+      live: 'API do IBGE ao vivo',
+      cache: 'Banco de dados (coleta recente do IBGE)',
+      'cache-stale': 'Banco de dados (última coleta real; API indisponível)',
+      fallback: 'Plano B (amostra oficial salva)',
+      unavailable: 'Sem dados'
+    };
+    const EMPTY_META = { source: '—', table: '—', variable: 'Não disponível', classification: '—', year: '—', url: '—' };
+    const fmtDateTime = iso => iso ? new Date(iso).toLocaleString('pt-BR') : '—';
+
+    async function fetchApi(path, timeoutMs = 120000) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(path, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    async function checkIpeadataStatus() {
+      const el = document.getElementById('ipeadata-status-text');
+      try {
+        state.ipeadata = await fetchApi('/api/ipeadata', 30000);
+        el.textContent = state.ipeadata.message;
+      } catch {
+        el.textContent = 'Não foi possível consultar o Ipeadata agora. Nenhuma série do Ipeadata é usada no índice; a renda exibida é do IBGE (Censo 2022).';
+      }
+    }
+
+    async function loadStatesList() {
+      try {
+        const r = await fetchApi('/api/states', 20000);
+        if (Array.isArray(r.states) && r.states.length >= 27) {
+          state.statesList = r.states;
+          document.getElementById('uf-select').innerHTML = state.statesList.map(u =>
+            `<option value="${u.id}" ${u.id === state.ufId ? 'selected' : ''}>${u.nome} (${u.sigla})</option>`
+          ).join('');
+        }
+      } catch {
+        // mantém a opção inicial (RJ)
+      }
+    }
+
+    async function loadStateData(ufId) {
+      const loadingBanner = document.getElementById('loading-banner');
+      const loadingDetail = document.getElementById('loading-detail');
+      loadingBanner.style.display = 'flex';
+      const ufObj = state.statesList.find(u => u.id === Number(ufId)) || { id: Number(ufId), sigla: String(ufId), nome: String(ufId) };
+      state.ufId = ufObj.id;
+      state.ufSigla = ufObj.sigla;
+      state.ufNome = ufObj.nome;
+      document.getElementById('sel-uf-name').textContent = `${state.ufNome} (${state.ufSigla})`;
+      loadingDetail.textContent = state.forceFallback
+        ? 'Lendo a amostra oficial do Plano B armazenada no servidor...'
+        : `Consultando Localidades, Agregados/SIDRA (Censo 2022) e Malhas do IBGE para ${state.ufNome}. Na primeira consulta pode levar alguns segundos.`;
+
+      try {
+        const data = await fetchApi(`/api/state/${ufId}${state.forceFallback ? '?forceFallback=1' : ''}`);
+        state.source = data.source;
+        state.message = data.message || '';
+        state.municipalities = data.municipalities || [];
+        state.geoJson = data.geoJson || null;
+        state.apiMeta = data.apiMeta || {};
+        state.collectedAt = fmtDateTime(data.collectedAt);
+        if (data.uf?.sigla) { state.ufSigla = data.uf.sigla; state.ufNome = data.uf.nome || state.ufNome; }
+        document.getElementById('sel-uf-name').textContent = `${state.ufNome} (${state.ufSigla})`;
+
+        if (state.municipalities.length) {
+          state.selectedCodes = state.selectedCodes.filter(c => state.municipalities.some(m => m.code === c));
+          if (state.selectedCodes.length === 0) {
+            const rio = state.municipalities.find(m => m.code === '3304557');
+            if (rio) state.selectedCodes = [rio.code];
+            else {
+              const sorted = [...state.municipalities].sort((a, b) => (b.populacao || 0) - (a.populacao || 0));
+              state.selectedCodes = [sorted[0].code];
+            }
+          }
+        } else {
+          state.selectedCodes = [];
+        }
+      } catch (err) {
+        console.warn('Falha ao falar com o servidor:', err);
+        state.source = 'unavailable';
+        state.message = 'Não foi possível falar com o servidor da aplicação. Nenhum valor é exibido para não inventar números.';
+        state.municipalities = [];
+        state.geoJson = null;
+        state.apiMeta = {};
+        state.collectedAt = null;
+        state.selectedCodes = [];
+      } finally {
+        loadingBanner.style.display = 'none';
+        renderAll();
+      }
+    }
+
+    /* =========================================================================
+       5. FORMATTING HELPERS
+       ========================================================================= */
+    const fmtInt = v => v == null ? 'Não disponível' : new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(v);
+    const fmtPct = v => v == null ? 'Não disponível' : new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(v) + '%';
+    const fmtBRL = v => v == null ? 'Não disponível' : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
+    const fmtDec = (v, d = 3) => v == null ? 'Não disponível' : new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const escapeHtml = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+    function provButtonHtml(metricKey, muniCode, labelText) {
+      return `<button type="button" class="prov-btn" data-prov-metric="${metricKey}" data-prov-code="${muniCode}" aria-label="De onde vem ${labelText}?">De onde vem?</button>`;
+    }
+
+    /* =========================================================================
+       6. RENDERING FUNCTIONS
+       ========================================================================= */
+    function renderMetaStrip() {
+      const pill = document.getElementById('meta-mode-pill');
+      const fbBanner = document.getElementById('fallback-banner');
+      const fbBtn = document.getElementById('btn-toggle-fallback');
+      const n = state.municipalities.length;
+
+      document.getElementById('meta-collected-at').textContent = state.collectedAt || '—';
+      pill.textContent = `${SOURCE_LABEL[state.source] || state.source}${n ? ` · ${n} municípios` : ''}`;
+      pill.className = 'source-pill ' + (state.source === 'live' || state.source === 'cache' ? 'live' : 'fallback');
+
+      const showBanner = ['cache-stale', 'fallback', 'unavailable'].includes(state.source);
+      fbBanner.style.display = showBanner ? 'flex' : 'none';
+      fbBanner.className = 'banner ' + (state.source === 'unavailable' ? 'banner-err' : 'banner-warn');
+      document.getElementById('fallback-title').textContent = state.source === 'unavailable' ? 'Sem dados:' : 'Plano B ativo:';
+      document.getElementById('fallback-message').textContent =
+        state.message + (state.source !== 'unavailable' && state.collectedAt && state.collectedAt !== '—' ? ` (dados coletados em ${state.collectedAt})` : '');
+      fbBtn.textContent = state.forceFallback ? 'Voltar para API ao vivo' : 'Simular Plano B';
+
+      document.getElementById('home-state-summary').textContent = n
+        ? `${state.ufNome} (${state.ufSigla}) — ${n} municípios carregados para normalização min-max estadual.`
+        : `${state.ufNome} (${state.ufSigla}) — sem dados carregados.`;
+      document.getElementById('sel-count-label').textContent = String(state.selectedCodes.length);
+    }
+
+    function renderSelection() {
+      const chipsEl = document.getElementById('selected-chips');
+      const limitEl = document.getElementById('sel-limit-alert');
+      const listEl = document.getElementById('muni-list');
+      const query = (document.getElementById('muni-search').value || '').trim().toLowerCase();
+
+      limitEl.style.display = state.selectedCodes.length >= 3 ? 'flex' : 'none';
+
+      let chipsHtml = '';
+      for (let i = 0; i < 3; i++) {
+        const code = state.selectedCodes[i];
+        const muni = state.municipalities.find(m => m.code === code);
+        if (muni) {
+          chipsHtml += `
+            <div class="muni-chip">
+              <div>
+                <strong>${muni.name} (${muni.uf})</strong>
+                <div class="muni-code">IBGE: ${muni.code}</div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" data-remove-muni="${muni.code}" aria-label="Remover ${muni.name}" ${state.selectedCodes.length <= 1 ? 'disabled title="Mantenha ao menos 1 município selecionado"' : ''}>Remover</button>
+            </div>
+          `;
+        } else {
+          chipsHtml += `<div class="muni-chip empty-slot">Espaço disponível (${i + 1} de 3)</div>`;
+        }
+      }
+      chipsEl.innerHTML = chipsHtml;
+
+      const filtered = state.municipalities.filter(m =>
+        !query || m.name.toLowerCase().includes(query) || m.code.includes(query)
+      );
+
+      if (state.municipalities.length === 0) {
+        listEl.innerHTML = '<div class="loading-panel">Não há dados disponíveis: nenhum município foi carregado.</div>';
+        return;
+      }
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="loading-panel">Nenhum município encontrado para "${escapeHtml(query)}".</div>`;
+        return;
+      }
+
+      const atLimit = state.selectedCodes.length >= 3;
+      listEl.innerHTML = filtered.map(m => {
+        const isSel = state.selectedCodes.includes(m.code);
+        return `
+          <div class="muni-row">
+            <div>
+              <strong>${m.name}</strong> <span class="text-muted">(${m.uf})</span>
+              <span class="muni-code" style="margin-left:8px;">IBGE ${m.code}</span>
+            </div>
+            ${isSel
+              ? `<button type="button" class="btn btn-secondary btn-sm" data-remove-muni="${m.code}" ${state.selectedCodes.length <= 1 ? 'disabled' : ''}>Selecionado ✓</button>`
+              : `<button type="button" class="btn btn-primary btn-sm" data-add-muni="${m.code}" ${atLimit ? 'disabled title="Limite de 3 municípios atingido"' : ''}>Adicionar</button>`
+            }
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderComparison(rankingA) {
+      const selected = state.selectedCodes
+        .map(c => rankingA.items.find(m => m.code === c))
+        .filter(Boolean);
+
+      const cardsEl = document.getElementById('comp-cards');
+      const tbody = document.getElementById('comp-tbody');
+      const radarAltBody = document.getElementById('radar-alt-tbody');
+
+      if (selected.length === 0) {
+        cardsEl.innerHTML = state.municipalities.length
+          ? `<div class="card">Selecione ao menos 1 município na aba Seleção.</div>`
+          : `<div class="card">Não há dados disponíveis para este indicador neste município/período.</div>`;
+        tbody.innerHTML = '';
+        radarAltBody.innerHTML = '';
+        if (state.radarChart) { state.radarChart.destroy(); state.radarChart = null; }
+        return;
+      }
+
+      cardsEl.innerHTML = selected.map(m => {
+        const cls = LupaMath.classifyIndex(m.calc.index);
+        const rankStr = m.rank ? `${m.rank}º de ${rankingA.totalRanked} na UF` : 'Posição indisponível';
+        const redistNote = m.calc.redistributed
+          ? `<div style="font-size:12px; color:var(--warn-ink); margin-top:6px;">Pesos redistribuídos (indicador ausente: ${m.calc.missing.join(', ')}).</div>`
+          : '';
+        return `
+          <article class="muni-card">
+            <div class="flex-between">
+              <div>
+                <h3 style="margin:0;">${m.name} (${m.uf})</h3>
+                <div class="muni-code">IBGE ${m.code}</div>
+              </div>
+              <span class="badge ${cls.cls}">${cls.label}</span>
+            </div>
+            <div style="margin:14px 0 8px;">
+              <div class="text-muted" style="font-size:12px;">Índice Lupa Territorial (0–1)</div>
+              <div class="muni-card-score">
+                ${fmtDec(m.calc.index)} ${provButtonHtml('indice', m.code, 'Índice Lupa Territorial de ' + m.name)}
+              </div>
+              <div style="font-size:13px; color:var(--ink-secondary); margin-top:4px;"><strong>${rankStr}</strong> (1º = maior vulnerabilidade)</div>
+              ${redistNote}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      tbody.innerHTML = selected.map(m => `
+        <tr>
+          <td><strong>${m.name}</strong><br><span class="muni-code">${m.uf} · ${m.code}</span></td>
+          <td class="num">${fmtInt(m.populacao)} ${provButtonHtml('populacao', m.code, 'população de ' + m.name)}</td>
+          <td class="num">${fmtInt(m.domicilios)} ${provButtonHtml('domicilios', m.code, 'domicílios de ' + m.name)}</td>
+          <td class="num">${fmtPct(m.agua)} ${provButtonHtml('agua', m.code, 'água de ' + m.name)}</td>
+          <td class="num">${fmtPct(m.esgoto)} ${provButtonHtml('esgoto', m.code, 'esgoto de ' + m.name)}</td>
+          <td class="num">${fmtPct(m.alfab)} ${provButtonHtml('alfab', m.code, 'alfabetização de ' + m.name)}</td>
+          <td class="num">${fmtBRL(m.renda)} ${provButtonHtml('renda', m.code, 'renda de ' + m.name)}</td>
+          <td class="num"><strong>${fmtDec(m.calc.index)}</strong> ${provButtonHtml('indice', m.code, 'índice de ' + m.name)}</td>
+          <td class="num">${m.rank ? `${m.rank}º / ${rankingA.totalRanked}` : '—'}</td>
+          <td class="num">2022</td>
+        </tr>
+      `).join('');
+
+      radarAltBody.innerHTML = selected.map(m => `
+        <tr>
+          <td><strong>${m.name}</strong></td>
+          <td class="num">${fmtDec(m.calc.norm.renda, 2)} ${provButtonHtml('renda', m.code, 'renda normalizada de ' + m.name)}</td>
+          <td class="num">${fmtDec(m.calc.norm.agua, 2)} ${provButtonHtml('agua', m.code, 'água normalizada de ' + m.name)}</td>
+          <td class="num">${fmtDec(m.calc.norm.esgoto, 2)} ${provButtonHtml('esgoto', m.code, 'esgoto normalizado de ' + m.name)}</td>
+          <td class="num">${fmtDec(m.calc.norm.alfab, 2)} ${provButtonHtml('alfab', m.code, 'alfabetização normalizada de ' + m.name)}</td>
+        </tr>
+      `).join('');
+
+      renderRadarChart(selected);
+    }
+
+    function renderRadarChart(selected) {
+      const canvas = document.getElementById('radar-canvas');
+      const fallbackMsg = document.getElementById('radar-fallback-msg');
+
+      if (typeof Chart === 'undefined') {
+        fallbackMsg.style.display = 'block';
+        fallbackMsg.textContent = 'Biblioteca de gráficos indisponível no momento. Consulte a tabela alternativa acessível abaixo.';
+        return;
+      }
+      fallbackMsg.style.display = 'none';
+
+      const palette = [
+        { border: '#256ABF', bg: 'rgba(37, 106, 191, 0.18)', dash: [] },
+        { border: '#B83B2A', bg: 'rgba(184, 59, 42, 0.16)', dash: [6, 4] },
+        { border: '#2C7A4B', bg: 'rgba(44, 122, 75, 0.16)', dash: [2, 3] }
+      ];
+
+      const datasets = selected.map((m, i) => ({
+        label: `${m.name} (${m.uf})`,
+        data: [
+          m.calc.norm.renda ?? 0,
+          m.calc.norm.agua ?? 0,
+          m.calc.norm.esgoto ?? 0,
+          m.calc.norm.alfab ?? 0
+        ],
+        borderColor: palette[i % palette.length].border,
+        backgroundColor: palette[i % palette.length].bg,
+        borderDash: palette[i % palette.length].dash,
+        borderWidth: 2.5,
+        pointRadius: 4
+      }));
+
+      if (state.radarChart) {
+        state.radarChart.destroy();
+      }
+      state.radarChart = new Chart(canvas, {
+        type: 'radar',
+        data: {
+          labels: ['Renda per capita (norm.)', 'Água rede geral (norm.)', 'Esgoto adequado (norm.)', 'Alfabetização 15+ (norm.)'],
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0,
+              max: 1,
+              ticks: { stepSize: 0.25, backdropColor: 'transparent', color: '#52514E' },
+              grid: { color: '#E8E5DC' },
+              angleLines: { color: '#E8E5DC' },
+              pointLabels: { color: '#1F1E1D', font: { size: 12.5, weight: '600' } }
+            }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } }
+          }
+        }
+      });
+    }
+
+    function renderIndexAndSensitivity(rankingA, rankingB) {
+      const wA = state.weightsA;
+      const valA = LupaMath.validateWeights(wA);
+      const statusA = document.getElementById('weight-sum-status');
+      statusA.className = valA.valid ? 'banner banner-ok mt-2' : 'banner banner-err mt-2';
+      statusA.innerHTML = valA.valid
+        ? `Soma atual dos pesos: <strong>${valA.sum}%</strong> (válida — recálculo ativo)`
+        : `Soma atual dos pesos: <strong>${valA.sum}%</strong> — ajuste para somar exatamente <strong>100%</strong>.`;
+
+      document.getElementById('formula-display').textContent =
+        `Índice Lupa = (${wA.renda}% × vuln_renda) + (${wA.agua}% × vuln_agua) + (${wA.esgoto}% × vuln_esgoto) + (${wA.alfab}% × vuln_alfab)`;
+
+      const selectedA = state.selectedCodes.map(c => rankingA.items.find(m => m.code === c)).filter(Boolean);
+      const decompBody = document.getElementById('index-decomp-tbody');
+      decompBody.innerHTML = selectedA.map(m => `
+        <tr>
+          <td><strong>${m.name}</strong></td>
+          <td class="num">${fmtDec(m.calc.vuln.renda, 2)}</td>
+          <td class="num">${fmtDec(m.calc.vuln.agua, 2)}</td>
+          <td class="num">${fmtDec(m.calc.vuln.esgoto, 2)}</td>
+          <td class="num">${fmtDec(m.calc.vuln.alfab, 2)}</td>
+          <td class="num"><strong>${fmtDec(m.calc.index)}</strong> ${provButtonHtml('indice', m.code, 'índice de ' + m.name)}</td>
+          <td class="num">${m.rank ? `${m.rank}º / ${rankingA.totalRanked}` : '—'}</td>
+        </tr>
+      `).join('');
+
+      // Sensitivity B
+      const valB = LupaMath.validateWeights(state.weightsB);
+      const statusB = document.getElementById('weight-b-status');
+      statusB.className = valB.valid ? 'banner banner-ok mt-2' : 'banner banner-err mt-2';
+      statusB.innerHTML = valB.valid
+        ? `Soma Configuração B: <strong>${valB.sum}%</strong> (válida)`
+        : `Soma Configuração B: <strong>${valB.sum}%</strong> — ajuste para <strong>100%</strong>.`;
+
+      const sensBody = document.getElementById('sensitivity-tbody');
+      sensBody.innerHTML = selectedA.map(mA => {
+        const mB = rankingB.items.find(x => x.code === mA.code);
+        let deltaHtml = '<span class="delta-same">Sem mudança</span>';
+        if (mA.rank && mB && mB.rank) {
+          const diff = mA.rank - mB.rank; // positive means moved closer to 1st (higher vulnerability)
+          if (diff > 0) deltaHtml = `<span class="delta-up">▲ +${diff} pos. (mais vulnerável)</span>`;
+          else if (diff < 0) deltaHtml = `<span class="delta-down">▼ ${Math.abs(diff)} pos. (menos vulnerável)</span>`;
+        }
+        return `
+          <tr>
+            <td><strong>${mA.name}</strong></td>
+            <td class="num">${fmtDec(mA.calc.index)}</td>
+            <td class="num">${mA.rank ? `${mA.rank}º` : '—'}</td>
+            <td class="num">${mB ? fmtDec(mB.calc.index) : '—'}</td>
+            <td class="num">${mB && mB.rank ? `${mB.rank}º` : '—'}</td>
+            <td class="num">${deltaHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderMap(rankingA) {
+      // Render accessible alternative table first
+      const filterText = (document.getElementById('map-table-filter').value || '').trim().toLowerCase();
+      const sorted = [...rankingA.items].sort((a, b) => (a.rank || 9999) - (b.rank || 9999));
+      const filtered = sorted.filter(m => !filterText || m.name.toLowerCase().includes(filterText));
+
+      document.getElementById('map-alt-tbody').innerHTML = filtered.map(m => {
+        const cls = LupaMath.classifyIndex(m.calc.index);
+        return `
+          <tr>
+            <td class="num">${m.rank ? `${m.rank}º` : '—'}</td>
+            <td><strong>${m.name}</strong> <span class="muni-code">${m.code}</span></td>
+            <td><span class="badge ${cls.cls}">${cls.label}</span></td>
+            <td class="num">${fmtDec(m.calc.index)}</td>
+            <td class="num">${fmtPct(m.agua)}</td>
+            <td class="num">${fmtPct(m.esgoto)}</td>
+            <td class="num">${fmtPct(m.alfab)}</td>
+            <td class="num">${fmtBRL(m.renda)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      if (typeof L === 'undefined') {
+        document.getElementById('leaflet-map').innerHTML = '<div class="loading-panel">Leaflet indisponível no momento. Utilize a tabela acessível abaixo.</div>';
+        return;
+      }
+
+      if (!state.leafletMap) {
+        state.leafletMap = L.map('leaflet-map', { scrollWheelZoom: false }).setView([-22.4, -42.8], 7);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; Colaboradores do OpenStreetMap' }).addTo(state.leafletMap);
+        state.leafletMap.attributionControl.addAttribution('Malha territorial: IBGE');
+      }
+
+      if (state.geoLayer) {
+        state.leafletMap.removeLayer(state.geoLayer);
+      }
+
+      if (!state.geoJson || !state.geoJson.features?.length) {
+        return;
+      }
+
+      const byCode = new Map(rankingA.items.map(m => [m.code, m]));
+
+      state.geoLayer = L.geoJSON(state.geoJson, {
+        style: feature => {
+          const code = String(feature.properties?.codarea || '');
+          const m = byCode.get(code);
+          const cls = LupaMath.classifyIndex(m?.calc?.index);
+          const isSelected = state.selectedCodes.includes(code);
+          return {
+            fillColor: cls.color,
+            fillOpacity: m?.calc?.index != null ? 0.78 : 0.45,
+            color: isSelected ? '#1F1E1D' : '#52514E',
+            weight: isSelected ? 2.8 : 0.9,
+            dashArray: m?.calc?.index == null ? '4 4' : ''
+          };
+        },
+        onEachFeature: (feature, layer) => {
+          const code = String(feature.properties?.codarea || '');
+          const m = byCode.get(code);
+          const name = m ? m.name : (feature.properties?.nome || code);
+          const cls = LupaMath.classifyIndex(m?.calc?.index);
+          layer.bindTooltip(
+            `<strong>${name}</strong><br>Índice: ${fmtDec(m?.calc?.index)} (${cls.label})${m?.rank ? `<br>Posição na UF: ${m.rank}º de ${rankingA.totalRanked}` : ''}`,
+            { sticky: true }
+          );
+          layer.on('click', () => {
+            showMapPanel(m, rankingA.totalRanked);
+          });
+        }
+      }).addTo(state.leafletMap);
+
+      try {
+        state.leafletMap.fitBounds(state.geoLayer.getBounds(), { padding: [16, 16] });
+      } catch {}
+      setTimeout(() => state.leafletMap && state.leafletMap.invalidateSize(), 150);
+
+      // Show first selected municipality in side panel by default
+      const firstSel = byCode.get(state.selectedCodes[0]);
+      if (firstSel) showMapPanel(firstSel, rankingA.totalRanked);
+    }
+
+    function showMapPanel(m, totalRanked) {
+      const panel = document.getElementById('map-info-panel');
+      if (!m) {
+        panel.innerHTML = '<h3>Sem dados</h3><p class="text-muted">Não há dados disponíveis para esta área.</p>';
+        return;
+      }
+      const cls = LupaMath.classifyIndex(m.calc.index);
+      const isSel = state.selectedCodes.includes(m.code);
+      const atLimit = state.selectedCodes.length >= 3;
+      panel.innerHTML = `
+        <div class="flex-between">
+          <div>
+            <h3 style="margin:0;">${m.name} (${m.uf})</h3>
+            <div class="muni-code">IBGE ${m.code}</div>
+          </div>
+          <span class="badge ${cls.cls}">${cls.label}</span>
+        </div>
+        <div style="margin:12px 0;">
+          <div class="text-muted" style="font-size:12px;">Índice Lupa Territorial</div>
+          <div style="font-family:var(--font-mono); font-size:26px; font-weight:700;">
+            ${fmtDec(m.calc.index)} ${provButtonHtml('indice', m.code, 'índice no mapa de ' + m.name)}
+          </div>
+          <div style="font-size:13px;">Posição na UF: <strong>${m.rank ? `${m.rank}º de ${totalRanked}` : 'Indisponível'}</strong></div>
+        </div>
+        <dl class="modal-dl" style="grid-template-columns:130px 1fr; font-size:13px; margin-bottom:14px;">
+          <dt>População:</dt><dd>${fmtInt(m.populacao)}</dd>
+          <dt>Domicílios:</dt><dd>${fmtInt(m.domicilios)}</dd>
+          <dt>Água (rede):</dt><dd>${fmtPct(m.agua)}</dd>
+          <dt>Esgoto:</dt><dd>${fmtPct(m.esgoto)}</dd>
+          <dt>Alfabetização:</dt><dd>${fmtPct(m.alfab)}</dd>
+          <dt>Renda p/ capita:</dt><dd>${fmtBRL(m.renda)}</dd>
+        </dl>
+        ${isSel
+          ? `<button type="button" class="btn btn-secondary btn-sm" data-goto="comparacao">Ver na Comparação</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" data-add-muni="${m.code}" ${atLimit ? 'disabled' : ''}>${atLimit ? 'Limite de 3 atingido' : 'Adicionar à comparação'}</button>`
+        }
+      `;
+    }
+
+    function renderMethodologySources() {
+      const g = (k, f) => (state.apiMeta[k] && state.apiMeta[k][f]) || '—';
+      const sidra = 'IBGE Agregados / SIDRA';
+      const rows = [
+        { fonte: 'IBGE Localidades', tab: g('localidades', 'table'), ind: 'Lista de UFs e municípios (código de 7 dígitos)', ano: g('localidades', 'year') },
+        { fonte: sidra, tab: `Tabela ${g('populacao', 'table')} (${g('populacao', 'variable')})`, ind: 'População residente (contexto)', ano: g('populacao', 'year') },
+        { fonte: sidra, tab: `Tabela ${g('agua', 'table')} (${g('agua', 'variable')})`, ind: 'Domicílios ocupados e abastecimento de água por rede geral', ano: g('agua', 'year') },
+        { fonte: sidra, tab: `Tabela ${g('esgoto', 'table')} (${g('esgoto', 'variable')})`, ind: 'Esgotamento sanitário adequado', ano: g('esgoto', 'year') },
+        { fonte: sidra, tab: `Tabela ${g('alfab', 'table')} (${g('alfab', 'variable')})`, ind: 'Taxa de alfabetização (15 anos ou mais)', ano: g('alfab', 'year') },
+        { fonte: sidra, tab: `Tabela ${g('renda', 'table')} (${g('renda', 'variable')})`, ind: 'Rendimento nominal médio mensal domiciliar per capita (IBGE, não é do Ipeadata)', ano: g('renda', 'year') },
+        { fonte: 'IBGE Malhas', tab: 'Malhas v3 (GeoJSON)', ind: 'Limites oficiais dos municípios da UF', ano: g('malhas', 'year') },
+        { fonte: 'Ipeadata (OData)', tab: 'API OData v4', ind: 'Apenas consulta de disponibilidade; nenhuma série é usada no índice', ano: '—' }
+      ];
+      document.getElementById('method-sources-tbody').innerHTML = rows.map(r => `
+        <tr>
+          <td><strong>${r.fonte}</strong></td>
+          <td><span class="badge badge-v1">Nível A</span></td>
+          <td><code>${escapeHtml(r.tab)}</code></td>
+          <td>${r.ind}</td>
+          <td>${escapeHtml(r.ano)}</td>
+        </tr>
+      `).join('');
+    }
+
+    function runUnitTests() {
+      const tests = [
+        {
+          name: '1. Normalização min-max (mín 10, máx 30, valor 20 → 0,5) e caso máx = mín',
+          run: () => {
+            const a = LupaMath.normalizeMinMax(20, 10, 30);
+            const b = LupaMath.normalizeMinMax(15, 15, 15);
+            return { pass: Math.abs(a - 0.5) < 1e-9 && Math.abs(b - 0.5) < 1e-9, detail: `Esperado: 0,5 e 0,5 | Obtido: ${a} e ${b}` };
+          }
+        },
+        {
+          name: '2. Cálculo do índice composto com pesos conhecidos (30/25/25/20)',
+          run: () => {
+            const bounds = { renda: { min: 1000, max: 3000 }, agua: { min: 50, max: 100 }, esgoto: { min: 40, max: 90 }, alfab: { min: 80, max: 100 } };
+            const muni = { renda: 2000, agua: 75, esgoto: 65, alfab: 90 }; // all norm = 0.5, all vuln = 0.5
+            const res = LupaMath.computeMunicipalityScore(muni, bounds, DEFAULT_WEIGHTS_A);
+            return { pass: Math.abs(res.index - 0.5) < 1e-9, detail: `Esperado: 0,500 | Obtido: ${res.index.toFixed(3)}` };
+          }
+        },
+        {
+          name: '3. Validação de pesos (aceita soma 100%, rejeita ≠ 100%)',
+          run: () => {
+            const ok = LupaMath.validateWeights({ renda: 30, agua: 25, esgoto: 25, alfab: 20 });
+            const bad = LupaMath.validateWeights({ renda: 40, agua: 25, esgoto: 25, alfab: 20 });
+            return { pass: ok.valid === true && bad.valid === false, detail: `Soma 100%: ${ok.valid} | Soma 110%: ${bad.valid}` };
+          }
+        },
+        {
+          name: '4. Taxa de água (800 com rede ÷ 1000 domicílios × 100 → 80%)',
+          run: () => {
+            const r = LupaMath.calcRate(800, 1000);
+            return { pass: Math.abs(r - 80) < 1e-9, detail: `Esperado: 80% | Obtido: ${r}%` };
+          }
+        },
+        {
+          name: '5. Taxa de esgoto (650 adequados ÷ 1000 domicílios × 100 → 65%)',
+          run: () => {
+            const r = LupaMath.calcRate(650, 1000);
+            return { pass: Math.abs(r - 65) < 1e-9, detail: `Esperado: 65% | Obtido: ${r}%` };
+          }
+        },
+        {
+          name: '6. Taxa de alfabetização (9500 ÷ 10000 × 100 → 95%)',
+          run: () => {
+            const r = LupaMath.calcRate(9500, 10000);
+            return { pass: Math.abs(r - 95) < 1e-9, detail: `Esperado: 95% | Obtido: ${r}%` };
+          }
+        },
+        {
+          name: '7. Inversão (1 − norm) e ordenação do ranking (maior vulnerabilidade = 1º)',
+          run: () => {
+            const inv = LupaMath.invertForVulnerability(0.8);
+            const ranked = LupaMath.rankMunicipalities([
+              { code: 'A', renda: 3000, agua: 95, esgoto: 90, alfab: 98 },
+              { code: 'B', renda: 1000, agua: 60, esgoto: 40, alfab: 85 }
+            ], DEFAULT_WEIGHTS_A);
+            const rankB = ranked.items.find(x => x.code === 'B').rank;
+            return { pass: Math.abs(inv - 0.2) < 1e-9 && rankB === 1, detail: `1 − 0,8 = ${inv.toFixed(1)} | Município mais vulnerável = ${rankB}º` };
+          }
+        },
+        {
+          name: '8. Plano B: dados ausentes redistribuem pesos sem assumir zero + sinalização offline',
+          run: () => {
+            const bounds = { renda: { min: 1000, max: 3000 }, agua: { min: 50, max: 100 }, esgoto: { min: 40, max: 90 }, alfab: { min: 80, max: 100 } };
+            const muniMissing = { renda: null, agua: 100, esgoto: 90, alfab: 100 }; // all present = best (vuln 0)
+            const res = LupaMath.computeMunicipalityScore(muniMissing, bounds, DEFAULT_WEIGHTS_A);
+            return { pass: res.redistributed === true && Math.abs(res.index - 0) < 1e-9, detail: `Redistribuído: ${res.redistributed} | Índice: ${res.index.toFixed(3)}` };
+          }
+        }
+      ];
+
+      document.getElementById('tests-tbody').innerHTML = tests.map((t, idx) => {
+        const res = t.run();
+        return `
+          <tr>
+            <td>${idx + 1}</td>
+            <td>${t.name}</td>
+            <td><code>${res.detail}</code></td>
+            <td><span class="badge ${res.pass ? 'badge-v1' : 'badge-v5'}">${res.pass ? 'PASSOU ✓' : 'FALHOU ✗'}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderMetaStrip();
+      renderSelection();
+
+      const validA = LupaMath.validateWeights(state.weightsA).valid;
+      const effectiveA = validA ? state.weightsA : DEFAULT_WEIGHTS_A;
+      const validB = LupaMath.validateWeights(state.weightsB).valid;
+      const effectiveB = validB ? state.weightsB : DEFAULT_WEIGHTS_B;
+
+      const rankingA = LupaMath.rankMunicipalities(state.municipalities, effectiveA);
+      const rankingB = LupaMath.rankMunicipalities(state.municipalities, effectiveB);
+
+      renderComparison(rankingA);
+      renderIndexAndSensitivity(rankingA, rankingB);
+      renderMap(rankingA);
+      renderMethodologySources();
+    }
+
+    /* =========================================================================
+       7. ACCESSIBLE MODAL "DE ONDE VEM?" (Keyboard focus trap + Esc)
+       ========================================================================= */
+    function openProvenanceModal(metricKey, muniCode) {
+      state.lastFocusedEl = document.activeElement;
+      const muni = state.municipalities.find(m => m.code === muniCode);
+      const modal = document.getElementById('prov-modal');
+      const sub = document.getElementById('prov-modal-sub');
+      const body = document.getElementById('prov-modal-body');
+
+      const titles = {
+        populacao: 'População Residente (hab.)',
+        domicilios: 'Domicílios Particulares Permanentes Ocupados (unid.)',
+        agua: 'Abastecimento de Água por Rede Geral (%)',
+        esgoto: 'Esgotamento Sanitário Adequado (%)',
+        alfab: 'Taxa de Alfabetização — 15 anos ou mais (%)',
+        renda: 'Rendimento Nominal Médio Mensal Domiciliar per Capita (R$)',
+        indice: 'Índice Lupa Territorial (0 a 1)'
+      };
+
+      const meta = metricKey === 'indice'
+        ? {
+            source: 'Cálculo composto a partir de IBGE Agregados/SIDRA (Nível A)',
+            table: 'Tabelas 6803 (Água), 6805 (Esgoto), 9542 (Alfabetização) e 10295 (Renda)',
+            variable: `Pesos atuais: Renda ${state.weightsA.renda}%, Água ${state.weightsA.agua}%, Esgoto ${state.weightsA.esgoto}%, Alfabetização ${state.weightsA.alfab}%`,
+            classification: `Normalização min-max entre municípios de ${state.ufNome} (${state.ufSigla}) e inversão (1 − norm)`,
+            year: '2022',
+            url: 'Calculado no navegador a partir dos indicadores acima (use "De onde vem?" em cada um para ver o endpoint).'
+          }
+        : (state.apiMeta[metricKey] || EMPTY_META);
+
+      sub.textContent = `${titles[metricKey] || metricKey} — ${muni ? `${muni.name} (${muni.uf})` : muniCode}`;
+
+      body.innerHTML = `
+        <dt>Fonte:</dt><dd>${escapeHtml(meta.source)}</dd>
+        <dt>Tabela / Origem:</dt><dd><code>${escapeHtml(meta.table)}</code></dd>
+        <dt>Variável:</dt><dd>${escapeHtml(meta.variable)}</dd>
+        <dt>Classificação:</dt><dd>${escapeHtml(meta.classification)}</dd>
+        <dt>Ano de referência:</dt><dd>${meta.year}</dd>
+        <dt>Município:</dt><dd>${muni ? `${muni.name} (${muni.uf}) — Código IBGE ${muni.code}` : muniCode}</dd>
+        <dt>Modo de obtenção:</dt><dd><strong>${SOURCE_LABEL[state.source] || state.source}</strong></dd>
+        <dt>Data da coleta:</dt><dd>${state.collectedAt || '—'}</dd>
+        <dt>Endpoint da API:</dt><dd><code class="code-url">${escapeHtml(meta.url || '—')}</code></dd>
+      `;
+
+      modal.classList.add('open');
+      document.getElementById('prov-modal-close').focus();
+    }
+
+    function closeProvenanceModal() {
+      const modal = document.getElementById('prov-modal');
+      modal.classList.remove('open');
+      if (state.lastFocusedEl && typeof state.lastFocusedEl.focus === 'function') {
+        state.lastFocusedEl.focus();
+      }
+    }
+
+    /* =========================================================================
+       8. NAVIGATION & EVENT BINDINGS
+       ========================================================================= */
+    function switchView(viewId) {
+      state.activeView = viewId;
+      const target = document.getElementById(`view-${viewId}`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (viewId === 'mapa' && state.leafletMap) {
+        setTimeout(() => state.leafletMap && state.leafletMap.invalidateSize(), 200);
+      }
+    }
+
+    function bindWeightControls(prefix, targetObj) {
+      ['renda', 'agua', 'esgoto', 'alfab'].forEach(k => {
+        const range = document.getElementById(`${prefix}-${k}-range`);
+        const num = document.getElementById(`${prefix}-${k}-num`);
+        const sync = val => {
+          const clamped = Math.max(0, Math.min(100, Number(val) || 0));
+          range.value = clamped;
+          num.value = clamped;
+          targetObj[k] = clamped;
+          renderAll();
+        };
+        range.addEventListener('input', e => sync(e.target.value));
+        num.addEventListener('input', e => sync(e.target.value));
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+      document.getElementById('btn-logo-home').addEventListener('click', () => switchView('inicio'));
+      document.getElementById('btn-start-analysis').addEventListener('click', () => switchView('selecao'));
+
+      // Delegated clicks for navigation, add/remove municipality, and provenance modal
+      document.addEventListener('click', e => {
+        const gotoBtn = e.target.closest('[data-goto]');
+        if (gotoBtn) {
+          switchView(gotoBtn.dataset.goto);
+          return;
+        }
+        const addBtn = e.target.closest('[data-add-muni]');
+        if (addBtn) {
+          const code = addBtn.dataset.addMuni;
+          if (!state.selectedCodes.includes(code) && state.selectedCodes.length < 3) {
+            state.selectedCodes.push(code);
+            renderAll();
+          }
+          return;
+        }
+        const remBtn = e.target.closest('[data-remove-muni]');
+        if (remBtn) {
+          const code = remBtn.dataset.removeMuni;
+          if (state.selectedCodes.length > 1) {
+            state.selectedCodes = state.selectedCodes.filter(c => c !== code);
+            renderAll();
+          }
+          return;
+        }
+        const provBtn = e.target.closest('[data-prov-metric]');
+        if (provBtn) {
+          openProvenanceModal(provBtn.dataset.provMetric, provBtn.dataset.provCode);
+          return;
+        }
+      });
+
+      // Search & filters
+      document.getElementById('muni-search').addEventListener('input', () => renderSelection());
+      document.getElementById('map-table-filter').addEventListener('input', () => {
+        const validA = LupaMath.validateWeights(state.weightsA).valid;
+        const rankingA = LupaMath.rankMunicipalities(state.municipalities, validA ? state.weightsA : DEFAULT_WEIGHTS_A);
+        renderMap(rankingA);
+      });
+
+      // Weights A & B
+      bindWeightControls('w', state.weightsA);
+      bindWeightControls('wb', state.weightsB);
+      document.getElementById('btn-reset-weights').addEventListener('click', () => {
+        Object.assign(state.weightsA, DEFAULT_WEIGHTS_A);
+        ['renda', 'agua', 'esgoto', 'alfab'].forEach(k => {
+          document.getElementById(`w-${k}-range`).value = DEFAULT_WEIGHTS_A[k];
+          document.getElementById(`w-${k}-num`).value = DEFAULT_WEIGHTS_A[k];
+        });
+        renderAll();
+      });
+
+      // UF Switcher
+      document.getElementById('uf-select').addEventListener('change', e => {
+        state.forceFallback = false;
+        loadStateData(Number(e.target.value));
+      });
+
+      // Fallback toggle & retry
+      document.getElementById('btn-toggle-fallback').addEventListener('click', () => {
+        state.forceFallback = !state.forceFallback;
+        loadStateData(state.ufId);
+      });
+      document.getElementById('btn-retry-live').addEventListener('click', () => {
+        state.forceFallback = false;
+        loadStateData(state.ufId);
+      });
+
+      // Modal close & keyboard trap
+      document.getElementById('prov-modal-close').addEventListener('click', closeProvenanceModal);
+      document.getElementById('prov-modal').addEventListener('click', e => {
+        if (e.target.id === 'prov-modal') closeProvenanceModal();
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && document.getElementById('prov-modal').classList.contains('open')) {
+          closeProvenanceModal();
+        }
+      });
+
+      // Unit tests button
+      document.getElementById('btn-run-tests').addEventListener('click', runUnitTests);
+
+      // Boot sequence
+      runUnitTests();
+      checkIpeadataStatus();
+      loadStatesList().then(() => loadStateData(33));
+    });
+  </script>
+</body>
+</html>
+

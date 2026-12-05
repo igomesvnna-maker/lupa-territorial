@@ -1,0 +1,15 @@
+# Blueprint do Render (https://render.com). Crie o PostgreSQL separadamente (Render, Neon ou Supabase)
+# e informe a DATABASE_URL no painel: o disco do servico web e temporario.
+services:
+  - type: web
+    name: lupa-territorial
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: DATABASE_URL
+        sync: false

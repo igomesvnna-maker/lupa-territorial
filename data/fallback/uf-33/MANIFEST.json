@@ -1,0 +1,66 @@
+{
+  "uf": {
+    "id": 33,
+    "sigla": "RJ",
+    "nome": "Rio de Janeiro"
+  },
+  "collectedAt": "2026-12-05T21:59:37.419Z",
+  "municipalities": 92,
+  "files": [
+    {
+      "file": "localidades-municipios.json",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados/33/municipios",
+      "collectedAt": "2026-12-05T21:59:35.064Z"
+    },
+    {
+      "file": "localidades-estados.json",
+      "url": "https://servicodados.ibge.gov.br/api/v1/localidades/estados?orderBy=nome",
+      "collectedAt": "2026-12-05T21:59:35.121Z"
+    },
+    {
+      "file": "populacao.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/4714/periodos/2022/variaveis/93?localidades=N6[N3[33]]",
+      "collectedAt": "2026-12-05T21:59:35.688Z"
+    },
+    {
+      "file": "agua-meta.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/6803/metadados",
+      "collectedAt": "2026-12-05T21:59:35.743Z"
+    },
+    {
+      "file": "agua-data.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/6803/periodos/2022/variaveis/381?localidades=N6[N3[33]]&classificacao=1821[72129,72144]",
+      "collectedAt": "2026-12-05T21:59:36.095Z"
+    },
+    {
+      "file": "esgoto-meta.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/6805/metadados",
+      "collectedAt": "2026-12-05T21:59:36.144Z"
+    },
+    {
+      "file": "esgoto-data.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/6805/periodos/2022/variaveis/381?localidades=N6[N3[33]]&classificacao=11558[46292,46290]",
+      "collectedAt": "2026-12-05T21:59:36.466Z"
+    },
+    {
+      "file": "alfab-meta.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/9542/metadados",
+      "collectedAt": "2026-12-05T21:59:36.536Z"
+    },
+    {
+      "file": "alfab-data.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/9542/periodos/2022/variaveis/950?localidades=N6[N3[33]]&classificacao=59[93024,1023]",
+      "collectedAt": "2026-12-05T21:59:36.962Z"
+    },
+    {
+      "file": "renda.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/agregados/10295/periodos/2022/variaveis/13431?localidades=N6[N3[33]]",
+      "collectedAt": "2026-12-05T21:59:37.347Z"
+    },
+    {
+      "file": "malha.json",
+      "url": "https://servicodados.ibge.gov.br/api/v3/malhas/estados/33?intrarregiao=municipio&formato=application/vnd.geo+json&qualidade=minima",
+      "collectedAt": "2026-12-05T21:59:37.418Z"
+    }
+  ]
+}
