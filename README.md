@@ -6,7 +6,7 @@ Sistema nº 6 da *Atividade de Programação Web – Sistemas de Saúde com APIs
 | | |
 |---|---|
 | **Link público** | _https://lupa-territorial.onrender.com/_ |
-| **Código** | _https://lupa-territorial.onrender.com/_ |
+| **Código** | _https://github.com/igomesvnna-maker/lupa-territorial_ |
 | **Integrantes** | _preencher_ |
 
 > **Aviso.** Ferramenta de comparação territorial. **Não é diagnóstico**, não substitui atendimento de saúde, não avalia pessoas e **não afirma causalidade**. Nenhum dado pessoal é coletado ou armazenado (LGPD): só dados públicos e agregados por município.
